@@ -120,9 +120,9 @@ if (is.numeric(df$mes)) {
 
 # 2) Desplegar tabla
 datatable(
-  df,
+  select(df, mes, precipitacion, temperatura),
   rownames = FALSE,
-  colnames = c("Mes", "Temperatura (°C)", "Precipitación (mm/mes)"),
+  colnames = c("Mes", "Precipitación (mm/mes)", "Temperatura (°C)"),
   class = "stripe hover compact",
   options = list(
     pageLength = 12,   # 12 filas por página (1 por mes)
@@ -131,7 +131,7 @@ datatable(
   ),
   caption = tags$caption(
     style = "caption-side: top; text-align: left; font-weight: bold;",
-    "Promedio mensual 2005–2024"
+    "Precipitación y temperatura promedio mensual en Costa Rica (2005–2024)"
   )
 ) |>
   formatRound(intersect(c("precipitacion","temperatura"), names(df)), 2)
