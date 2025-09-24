@@ -122,7 +122,7 @@ if (is.numeric(df$mes)) {
 datatable(
   df,
   rownames = FALSE,
-  colnames = c("Mes", "Temperatura", "Precipitación"),
+  colnames = c("Mes", "Temperatura (°C)", "Precipitación (mm/mes)"),
   class = "stripe hover compact",
   options = list(
     pageLength = 12,   # 12 filas por página (1 por mes)
