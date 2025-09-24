@@ -1,0 +1,140 @@
+---
+title: "Climograma"
+date: "2025-09-24"
+format: html
+toc: true
+lang: es
+theme: cosmo
+---
+
+Los datos provienen de ERA5.
+
+```{r}
+#| label: generar-grafico
+#| warning: false
+#| message: false
+#| code-fold: true
+
+# 0) Cargar bibliotecas
+library(readr)
+library(dplyr)
+library(plotly)
+library(DT)
+library(htmltools)
+
+# 1) Cargar datos
+url <- "datos/promedio_temperatura_precipitacion_2005-2024.csv"
+clima <- read_csv(url, show_col_types = FALSE)
+
+# 2) Asegurar orden de meses (1..12 -> Ene..Dic)
+mes_levels <- c("Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic")
+if (is.numeric(clima$mes)) {
+  clima <- clima %>%
+    mutate(mes = factor(mes, levels = 1:12, labels = mes_levels, ordered = TRUE))
+} else {
+  # Si ya viniera como texto, forzar a abreviaturas y ordenar
+  clima <- clima %>%
+    mutate(
+      mes = tolower(substr(mes, 1, 3)),
+      mes = recode(mes,
+                   "ene"="Ene","feb"="Feb","mar"="Mar","abr"="Abr","may"="May","jun"="Jun",
+                   "jul"="Jul","ago"="Ago","sep"="Sep","oct"="Oct","nov"="Nov","dic"="Dic"),
+      mes = factor(mes, levels = mes_levels, ordered = TRUE)
+    )
+}
+
+# 3) Figura
+fig <- plot_ly()
+
+# Barras de precipitación (eje izquierdo)
+fig <- fig |>
+  add_bars(
+    x = ~clima$mes, y = ~clima$precipitacion,
+    name = "Precipitación (mm/mes)",
+    marker = list(color = "blue"),
+    hovertemplate = "Mes: %{x}<br>Precipitación: %{y:.0f} mm<extra></extra>"
+  )
+
+# Línea de temperatura (eje derecho), en rojo
+fig <- fig |>
+  add_trace(
+    x = ~clima$mes, y = ~clima$temperatura,
+    type = "scatter", mode = "lines+markers",
+    name = "Temperatura (°C)",
+    line = list(color = "red"),
+    marker = list(color = "red"),
+    yaxis = "y2",
+    hovertemplate = "Mes: %{x}<br>Temperatura: %{y:.1f} °C<extra></extra>"
+  )
+
+# 4) Layout (ejes, títulos, leyenda)
+fig <- fig |>
+  layout(
+    title = "Precipitación y temperatura promedio mensual en Costa Rica (2005–2024)",
+    xaxis = list(title = "Mes", automargin = TRUE),
+    yaxis = list(
+      title = "Precipitación (mm/mes)",
+      titlefont = list(color = "blue"),
+      tickfont  = list(color = "blue"),
+      automargin = TRUE
+    ),
+    yaxis2 = list(
+      title = list(text = "Temperatura (°C)", font = list(color = "red"), standoff = 8),
+      tickfont  = list(color = "red"),
+      overlaying = "y",
+      side = "right",
+      automargin = TRUE
+    ),
+    legend = list(
+      x = 0.01, y = 0.99,
+      bgcolor = "rgba(255,255,255,0)",
+      bordercolor = "Black",
+      borderwidth = 1
+    ),
+    template = "plotly_white",
+    margin = list(l = 60, r = 100, t = 60, b = 50)  # <- más espacio a la derecha
+  )
+
+
+fig
+```
+
+```{r}
+#| label: generar-tabla
+#| warning: false
+#| message: false
+#| code-fold: true
+
+# 1) Cargar CSV
+df <- read_csv("datos/promedio_temperatura_precipitacion_2005-2024.csv",
+               show_col_types = FALSE) |>
+  rename_with(tolower)
+
+# (opcional) Ordenar los meses 1..12 como Ene..Dic si 'mes' es numérico
+mes_levels <- c("Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic")
+if (is.numeric(df$mes)) {
+  df <- df |>
+    mutate(mes = factor(mes, levels = 1:12, labels = mes_levels, ordered = TRUE)) |>
+    arrange(mes)
+}
+
+# 2) Desplegar tabla
+datatable(
+  df,
+  rownames = FALSE,
+  colnames = c("Mes", "Temperatura", "Precipitación"),
+  class = "stripe hover compact",
+  options = list(
+    pageLength = 12,   # 12 filas por página (1 por mes)
+    dom = "t",         # solo la tabla (sin barra de búsqueda/botones)
+    autoWidth = TRUE
+  ),
+  caption = tags$caption(
+    style = "caption-side: top; text-align: left; font-weight: bold;",
+    "Promedio mensual 2005–2024"
+  )
+) |>
+  formatRound(intersect(c("precipitacion","temperatura"), names(df)), 2)
+
+```
+
